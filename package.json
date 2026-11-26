@@ -1,0 +1,1 @@
+{"name":"stampa","version":"1.0.0","description":"White-label digital loyalty stamp card for cafes and juice shops","license":"MIT","private":true,"scripts":{"test":"node --test tests/logic.test.js","e2e":"node tests/e2e.mjs http://127.0.0.1:8741/","serve":"python3 -m http.server 8741"}}
