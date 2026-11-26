@@ -10,6 +10,15 @@
 <img src="docs/3-insights.png" width="23%" alt="Insights">
 </p>
 
+## Screenshots
+
+Captured from the live site (https://yousefkhames.github.io/stampa/).
+
+<p>
+  <img src="docs/screenshots/live-desktop.png" alt="stampa desktop view" width="640">
+  <img src="docs/screenshots/live-mobile.png" alt="stampa mobile view" width="200">
+</p>
+
 ## The pitch
 
 Paper punch cards get lost. Stampa replaces them with a card the shop controls: the customer shows a short code (with a Code 39 barcode), the cashier finds them, taps **Stamp**, and when the card is full a reward is waiting. The shop sets its own name, logo, colors, currency, language, stamp count and reward in a settings screen, then exports that branding as a file, so one codebase can be set up for many shops.
