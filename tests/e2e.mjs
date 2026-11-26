@@ -60,6 +60,14 @@ try {
   await b.type('[data-testid=pin-input]', '1234'); await b.click('[data-testid=pin-set]'); await b.sleep(400); await b.click('[data-testid=lock]'); assert.ok(await b.count('[data-testid=lock-input]')); assert.equal(await b.count('[data-testid=nav-counter]'), 0);
   await b.type('[data-testid=lock-input]', '0000'); await b.click('[data-testid=unlock]'); await b.sleep(300); assert.ok(await b.count('[data-testid=lock-input]')); 
   await b.type('[data-testid=lock-input]', '1234'); await b.click('[data-testid=unlock]'); await b.sleep(300); assert.equal(await b.count('[data-testid=lock-input]'), 0); ok('PIN lock rejects wrong, accepts right');
+  // Arabic-digit phone, WhatsApp message link, Arabic digits in custom stamps
+  await b.eval("location.hash='#/'"); await b.sleep(250); await b.eval('window.confirm=()=>true; window.open=(u)=>{window.__opened=u;return {}}');
+  await b.click('[data-testid=new-btn]'); await b.type('[data-testid=nc-name]', 'سلمى'); await b.type('[data-testid=nc-phone]', '٠١٠٠١٢٣٤٥٦٧'); await b.click('[data-testid=nc-save]'); await b.sleep(400);
+  assert.ok((await b.eval('location.hash')).startsWith('#/c/'));
+  await b.type('[data-testid=custom-n]', '٣'); await b.click('[data-testid=custom-go]');
+  assert.match(await b.text('[data-testid=progress]'), /3/); ok('Arabic digits work in custom stamps');
+  await b.click('[data-testid=wa]'); const wa = await b.eval('window.__opened');
+  assert.match(wa, new RegExp('^https://wa\\.me/201001234567\\?text=')); assert.ok(decodeURIComponent(wa).includes('#/card?d=')); ok('WhatsApp link: country code added, card link inside');
   // no layout overflow on mobile
   for (const h of ['#/', '#/customers', '#/insights', '#/settings']) { await b.eval(`location.hash='${h}'`); await b.sleep(250); assert.ok(await b.eval('document.documentElement.scrollWidth<=window.innerWidth+1'), 'overflow at ' + h); }
   ok('no horizontal overflow on 390px');

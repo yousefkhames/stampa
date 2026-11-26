@@ -41,3 +41,13 @@ test('stats series', () => {
   const now = new Date(2026, 10, 26, 12).getTime(), c = mk(); S.addStamps(c, 2, 8, now); S.addStamps(c, 1, 8, now - 864e5);
   const st = S.stats([c], now, 7); assert.equal(st.series.length, 7); assert.equal(st.today, 2); assert.equal(st.series[5].n, 1); assert.equal(st.stamps, 3);
 });
+
+test('Arabic digits, WhatsApp numbers, customer sanitizing', () => {
+  assert.equal(S.normPhone('٠١٠٠-١٢٣'), '0100123');
+  assert.equal(S.waNumber('01001234567', '20'), '201001234567');
+  assert.equal(S.waNumber('+20 100 123 4567', '20'), '201001234567');
+  assert.equal(S.waNumber('0020100', '20'), '20100');
+  assert.equal(S.toNumber('١٢٫٥'), 12.5); assert.ok(isNaN(S.toNumber('abc')));
+  const list = S.sanitizeCustomers([{ id: 'a', code: 'ab12cd', stamps: -4, log: [{ type: 'stamp' }, { type: 'x', before: {} }] }, { id: 'a', code: 'ZZZZZZ' }, { id: 'b', code: 'AB12CD' }, null, 5, { id: 'c' }]);
+  assert.equal(list.length, 1); assert.equal(list[0].stamps, 0); assert.deepEqual(list[0].log, []);
+});

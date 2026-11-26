@@ -25,7 +25,7 @@
   function load() {
     try {
       var o = JSON.parse(localStorage.getItem(KEY));
-      if (o && Array.isArray(o.customers)) return { settings: S.sanitizeSettings(o.settings), customers: o.customers.filter(validCustomer), pinHash: typeof o.pinHash === 'string' ? o.pinHash : '' };
+      if (o && Array.isArray(o.customers)) return { settings: S.sanitizeSettings(o.settings), customers: S.sanitizeCustomers(o.customers), pinHash: typeof o.pinHash === 'string' ? o.pinHash : '' };
     } catch (e) { }
     return { settings: S.defaultSettings(), customers: [], pinHash: '' };
   }
@@ -120,10 +120,10 @@
     h += ticket({ shop: s.shopName, tagline: s.tagline, name: c.name, code: c.code, stamps: c.stamps, ready: c.ready, goal: s.goal, logo: s.logo, emoji: s.emoji, reward: s.reward, fresh: freshN });
     freshN = 0;
     h += '<section class="actions"><button class="btn big" data-act="stamp" data-n="1" data-testid="stamp1">' + t('stamp') + '</button><button class="btn" data-act="stamp" data-n="2" data-testid="stamp2">' + t('stampN', { n: 2 }) + '</button><button class="btn" data-act="stamp" data-n="3" data-testid="stamp3">' + t('stampN', { n: 3 }) + '</button></section>';
-    h += '<section class="custom"><label>' + t('customN') + '</label><input type="number" min="1" max="50" id="cn" inputmode="numeric" placeholder="4" data-testid="custom-n"><button class="btn ghost" data-act="stamp-custom" data-testid="custom-go">' + t('stamp') + '</button></section>';
-    if (canAmt) h += '<section class="custom"><label>' + t('amountSpent', { c: esc(s.currency) }) + '</label><input type="number" min="0" id="amt" inputmode="decimal" placeholder="' + (s.spendPerStamp * 3) + '" data-testid="amount"><output id="amtout" data-testid="amount-out">' + t('stampsFromAmount', { n: 0 }) + '</output><button class="btn ghost" data-act="stamp-amount" data-testid="amount-go">' + t('stampAmount') + '</button></section>';
+    h += '<section class="custom"><label>' + t('customN') + '</label><input type="text" id="cn" inputmode="numeric" maxlength="2" placeholder="4" data-testid="custom-n"><button class="btn ghost" data-act="stamp-custom" data-testid="custom-go">' + t('stamp') + '</button></section>';
+    if (canAmt) h += '<section class="custom"><label>' + t('amountSpent', { c: esc(s.currency) }) + '</label><input type="text" id="amt" inputmode="decimal" placeholder="' + (s.spendPerStamp * 3) + '" data-testid="amount"><output id="amtout" data-testid="amount-out">' + t('stampsFromAmount', { n: 0 }) + '</output><button class="btn ghost" data-act="stamp-amount" data-testid="amount-go">' + t('stampAmount') + '</button></section>';
     h += '<section class="actions two"><button class="btn gold" data-act="redeem" data-testid="redeem"' + (c.ready ? '' : ' disabled') + '>' + icon('gift') + t('redeem') + '</button><button class="btn ghost" data-act="undo" data-testid="undo"' + (c.log.length ? '' : ' disabled') + '>↶ ' + t('undo') + '</button></section>';
-    h += '<section class="actions two"><button class="btn ghost" data-act="show" data-testid="show-code">▦ ' + t('showCode') + '</button><button class="btn ghost" data-act="share" data-testid="share">🔗 ' + t('shareCard') + '</button><button class="btn ghost" data-act="print">🖨 ' + t('print') + '</button><button class="btn danger" data-act="del" data-testid="delete">' + t('del') + '</button></section>';
+    h += '<section class="actions two"><button class="btn ghost" data-act="show" data-testid="show-code">▦ ' + t('showCode') + '</button><button class="btn ghost" data-act="share" data-testid="share">🔗 ' + t('shareCard') + '</button>' + (c.phone ? '<button class="btn ghost" data-act="wa" data-testid="wa">💬 ' + t('sendWa') + '</button>' : '') + '<button class="btn ghost" data-act="print">🖨 ' + t('print') + '</button><button class="btn danger" data-act="del" data-testid="delete">' + t('del') + '</button></section>';
     h += '<h2>' + t('history') + '</h2><section class="feed" data-testid="history">' + (c.log.length ? c.log.slice().reverse().slice(0, 30).map(function (e) { return '<div><b>' + logText(e) + '</b>' + (e.amount ? '<span>' + e.amount + ' ' + esc(s.currency) + '</span>' : '') + '<time>' + fmtDate(e.t) + '</time></div>'; }).join('') : '<p class="empty">' + t('noHistory') + '</p>') + '</section>';
     return shell(h, '/customers');
   }
@@ -147,7 +147,7 @@
       '<div class="fld"><label>' + t('stampIcon') + '</label><div class="emojis">' + EMOJIS.map(function (e) { return '<button type="button" class="em' + (s.emoji === e ? ' on' : '') + '" data-act="emoji" data-e="' + e + '">' + icon(e) + '</button>'; }).join('') + '</div><input id="f-emoji" data-k="emoji" data-testid="f-emoji" maxlength="8" placeholder="emoji / text" value="' + (ICONS[s.emoji] ? '' : esc(s.emoji)) + '" style="margin-top:8px"></div></div>' +
       '<div class="fld"><label>' + t('presets') + '</label><div class="pals">' + PALETTES.map(function (p, i) { return '<button type="button" class="pal" data-act="pal" data-i="' + i + '" style="background:linear-gradient(135deg,' + p.p + ' 50%,' + p.a + ' 50%)" aria-label="' + p.n + '"></button>'; }).join('') + '</div></div>' +
       '<div class="colors">' + color('primary', t('cPrimary'), s.primary) + color('accent', t('cAccent'), s.accent) + color('paper', t('cPaper'), s.paper) + '</div></fieldset>' +
-      '<fieldset><legend>' + t('program') + '</legend>' + field('goal', t('goal'), s.goal, 'number', 0, 'min=3 max=20') + field('reward', t('reward'), s.reward, 'text', 80) + field('currency', t('currency'), s.currency, 'text', 8) + field('spendPerStamp', t('spend'), s.spendPerStamp, 'number', 0, 'min=0') + field('terms', t('terms'), s.terms, 'text', 160) +
+      '<fieldset><legend>' + t('program') + '</legend>' + field('goal', t('goal'), s.goal, 'number', 0, 'min=3 max=20') + field('reward', t('reward'), s.reward, 'text', 80) + field('currency', t('currency'), s.currency, 'text', 8) + field('cc', t('cc'), s.cc, 'text', 4, 'inputmode=numeric') + field('spendPerStamp', t('spend'), s.spendPerStamp, 'number', 0, 'min=0') + field('terms', t('terms'), s.terms, 'text', 160) +
       '<div class="fld"><label>' + t('language') + '</label><div class="seg"><button type="button" data-act="setlang" data-l="en" class="' + (s.lang === 'en' ? 'on' : '') + '" data-testid="lang-en">English</button><button type="button" data-act="setlang" data-l="ar" class="' + (s.lang === 'ar' ? 'on' : '') + '" data-testid="lang-ar">العربية</button></div></div></fieldset>' +
       '<fieldset><legend>' + t('sec') + '</legend><p class="hint">' + t('pinHelp') + '</p><div class="pin-row"><input id="pin" inputmode="numeric" maxlength="8" placeholder="' + t('pinPh') + '" data-testid="pin-input"><button type="button" class="btn" data-act="setpin" data-testid="pin-set">' + t('setPin') + '</button>' + (state.pinHash ? '<button type="button" class="btn ghost" data-act="rmpin" data-testid="pin-remove">' + t('removePin') + '</button>' : '') + '</div></fieldset>' +
       '<fieldset><legend>' + t('data') + '</legend><p class="hint">' + t('dataNote') + '</p><div class="actions two">' +
@@ -213,13 +213,13 @@
     setlang: function (el) { state.settings.lang = el.dataset.l === 'ar' ? 'ar' : 'en'; save(); render(); },
     lock: function () { unlocked = false; render(); },
     unlock: function () {
-      var v = document.getElementById('lockpin').value; S.sha256hex(v).then(function (h) { if (h === state.pinHash) { unlocked = true; render(); } else document.getElementById('lockerr').textContent = t('wrongPin'); });
+      var v = S.latin(document.getElementById('lockpin').value); S.sha256hex(v).then(function (h) { if (h === state.pinHash) { unlocked = true; render(); } else document.getElementById('lockerr').textContent = t('wrongPin'); });
     },
     qstamp: function (el) { var c = byId(el.dataset.id); if (!c) return; S.addStamps(c, 1, state.settings.goal); save(); toast(c.name + ' +1 · ' + c.stamps + '/' + state.settings.goal); render(); },
     new: newCustomerDlg, closedlg: closeDlg,
     stamp: function (el) { var c = byId(route().path.slice(3)); if (c) stampNow(c, Number(el.dataset.n)); },
-    'stamp-custom': function () { var c = byId(route().path.slice(3)), n = Math.floor(Number(document.getElementById('cn').value)); if (c && n >= 1 && n <= 50) stampNow(c, n); else toast('1 - 50'); },
-    'stamp-amount': function () { var c = byId(route().path.slice(3)), a = Number(document.getElementById('amt').value), n = S.stampsForAmount(a, state.settings.spendPerStamp); if (c && n >= 1) stampNow(c, n, a); else toast('0'); },
+    'stamp-custom': function () { var c = byId(route().path.slice(3)), n = Math.floor(S.toNumber(document.getElementById('cn').value)); if (c && n >= 1 && n <= 50) stampNow(c, n); else toast('1 - 50'); },
+    'stamp-amount': function () { var c = byId(route().path.slice(3)), a = S.toNumber(document.getElementById('amt').value), n = S.stampsForAmount(a, state.settings.spendPerStamp); if (c && n >= 1) stampNow(c, n, a); else toast('0'); },
     redeem: function () { var c = byId(route().path.slice(3)); if (!c) return; try { S.redeem(c); save(); render(); toast(t('redeemedMsg')); } catch (e) { toast(t('needReward')); } },
     undo: function () { var c = byId(route().path.slice(3)); if (c && S.undo(c)) { save(); render(); toast(t('undone')); } },
     show: function () { var c = byId(route().path.slice(3)); if (c) showCodeDlg(c); },
@@ -229,12 +229,19 @@
       (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast(t('linkCopied')); }, function () { openDlg('<h3>' + t('shareCard') + '</h3><textarea readonly rows="5" style="width:100%">' + esc(url) + '</textarea><button class="btn" data-act="closedlg">' + t('close') + '</button>'); });
       window.__lastShare = url;
     },
+    wa: function () {
+      var c = byId(route().path.slice(3)); if (!c || !c.phone) return;
+      var st = state.settings, url = location.href.split('#')[0] + '#/card?d=' + S.enc(S.cardSnapshot(c, st));
+      var msg = t('waMsg', { name: c.name || '', shop: st.shopName, a: c.stamps, b: st.goal }) + (c.ready ? ' ' + t(c.ready === 1 ? 'waReady1' : 'waReadyN', { n: c.ready, reward: st.reward }) : '') + '\n' + url;
+      var link = S.waLink(c.phone, st.cc, msg); window.__lastWa = link;
+      var w = window.open(link, '_blank', 'noopener'); if (!w) location.href = link;
+    },
     print: function () { window.print(); },
     del: function () { var c = byId(route().path.slice(3)); if (c && confirm(t('confirmDel'))) { state.customers = state.customers.filter(function (x) { return x !== c; }); save(); location.hash = '#/customers'; } },
     emoji: function (el) { state.settings.emoji = el.dataset.e; save(); render(); },
     pal: function (el) { var p = PALETTES[Number(el.dataset.i)]; state.settings.primary = p.p; state.settings.accent = p.a; state.settings.paper = p.pa; save(); render(); },
     rmlogo: function () { state.settings.logo = ''; save(); render(); },
-    setpin: function () { var v = document.getElementById('pin').value; if (!/^\d{4,8}$/.test(v)) { toast(t('pinPh')); return; } S.sha256hex(v).then(function (h) { state.pinHash = h; unlocked = true; save(); render(); toast('✓'); }); },
+    setpin: function () { var v = S.latin(document.getElementById('pin').value); if (!/^\d{4,8}$/.test(v)) { toast(t('pinPh')); return; } S.sha256hex(v).then(function (h) { state.pinHash = h; unlocked = true; save(); render(); toast('✓'); }); },
     rmpin: function () { state.pinHash = ''; save(); render(); },
     'exp-brand': function () { download('stampa-branding-' + slug(state.settings.shopName) + '.json', JSON.stringify({ stampa: 'branding', version: 1, settings: Object.assign({}, state.settings, { pin: '' }) }, null, 2)); },
     'exp-data': function () { download('stampa-backup-' + S.dayKey(Date.now()) + '.json', JSON.stringify({ stampa: 'backup', version: 1, settings: state.settings, customers: state.customers }, null, 2)); },
@@ -292,7 +299,7 @@
       try { var o = JSON.parse(txt); if (!o || o.stampa !== 'branding') throw 0; state.settings = S.sanitizeSettings(o.settings); normalizeAll(); save(); render(); toast(t('imported')); } catch (x) { toast(t('badFile')); }
     });
     if (el.id === 'impdata' && el.files[0]) readFile(el.files[0], function (txt) {
-      try { var o = JSON.parse(txt); if (!o || o.stampa !== 'backup' || !Array.isArray(o.customers)) throw 0; state.settings = S.sanitizeSettings(o.settings); state.customers = o.customers.filter(validCustomer); normalizeAll(); save(); render(); toast(t('imported')); } catch (x) { toast(t('badFile')); }
+      try { var o = JSON.parse(txt); if (!o || o.stampa !== 'backup' || !Array.isArray(o.customers)) throw 0; state.settings = S.sanitizeSettings(o.settings); var imp = S.sanitizeCustomers(o.customers); if (!confirm(t('confirmRestore', { n: imp.length }))) return; state.settings = S.sanitizeSettings(Object.assign({}, o.settings, { pin: '' })); state.customers = imp; normalizeAll(); save(); render(); toast(t('imported')); } catch (x) { toast(t('badFile')); }
     });
   });
   document.addEventListener('keydown', function (e) {

@@ -61,3 +61,11 @@ The e2e script also ran against the live GitHub Pages URL before release.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Fonts, WhatsApp and limits (round 2)
+
+- Cairo (SIL OFL) is bundled in `fonts/` (woff2) and precached by the service worker; no Google Fonts request.
+- **Send on WhatsApp** on a customer with a phone number opens a WhatsApp message with their stamp count and card link. Local numbers starting with 0 get the country code from Settings (default 20, Egypt). Numbers typed with Arabic digits work. Not tested against a real WhatsApp account: the test checks the generated wa.me link.
+- Imported backups are cleaned customer by customer (bad rows dropped, counts clamped, duplicate codes removed) and ask before replacing data. Amount, custom stamp count and PIN fields accept Arabic digits.
+- No camera scanning. A handheld or Bluetooth scanner reading the Code 39 on the card types into the search box. Browser camera scanning is not reliable across devices, so it is not included.
+- The staff PIN is a convenience lock in the browser, not security: anyone with devtools can read localStorage.

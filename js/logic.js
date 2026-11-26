@@ -9,7 +9,7 @@
       shopName: 'Bean & Leaf', tagline: 'Every 8th coffee is on us',
       logo: '', emoji: 'cup', primary: '#7a3b1d', accent: '#e0a43a', paper: '#f6ecd9',
       goal: 8, reward: 'Free coffee of your choice', currency: 'EGP', spendPerStamp: 0,
-      lang: 'en', pin: '', terms: 'One stamp per drink. Card is not transferable.'
+      lang: 'en', cc: '20', pin: '', terms: 'One stamp per drink. Card is not transferable.'
     };
   }
   function clamp(n, a, b) { n = Math.round(Number(n)); if (!isFinite(n)) n = a; return Math.min(b, Math.max(a, n)); }
@@ -26,6 +26,7 @@
     o.currency = str(s.currency, 8, d.currency);
     o.spendPerStamp = clamp(s.spendPerStamp == null ? 0 : s.spendPerStamp, 0, 100000);
     o.lang = s.lang === 'ar' ? 'ar' : 'en';
+    o.cc = normPhone(s.cc == null ? d.cc : s.cc).slice(0, 4);
     o.pin = /^\d{4,8}$/.test(s.pin || '') ? s.pin : '';
     o.terms = str(s.terms, 160, d.terms);
     return o;
@@ -38,7 +39,38 @@
     }
     throw new Error('no free code');
   }
-  function normPhone(p) { return String(p || '').replace(/[^\d]/g, ''); }
+  /** Arabic-Indic and Persian digits to Latin, so staff can type on an Arabic keyboard. */
+  function latin(s) { return String(s == null ? '' : s).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x0660; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x06F0; }); }
+  function toNumber(v) { var s = latin(v).trim().replace(/[\u066B,]/g, '.'); return /^\d+(\.\d+)?$|^\.\d+$/.test(s) ? parseFloat(s) : NaN; }
+  function normPhone(p) { return latin(p).replace(/[^\d]/g, ''); }
+  /** Phone digits for wa.me: drop leading 00, a single local 0 becomes the country code. */
+  function waNumber(phone, cc) {
+    var d = normPhone(phone); cc = normPhone(cc);
+    if (!d) return '';
+    if (d.indexOf('00') === 0) return d.slice(2);
+    if (d.charAt(0) === '0' && cc) return cc + d.slice(1);
+    return d;
+  }
+  function waLink(phone, cc, text) { var n = waNumber(phone, cc); return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text); }
+  function int0(v, max) { var n = Math.floor(Number(v)); return isFinite(n) && n >= 0 ? Math.min(n, max) : 0; }
+  /** Clean one imported/stored customer. Returns null when it cannot be repaired. */
+  function sanitizeCustomer(c) {
+    if (!c || typeof c !== 'object') return null;
+    var code = String(c.code == null ? '' : c.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    var id = String(c.id == null ? '' : c.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if (!code || !id) return null;
+    var log = (Array.isArray(c.log) ? c.log : []).filter(function (e) { return e && (e.type === 'stamp' || e.type === 'redeem') && e.before && typeof e.before === 'object'; }).slice(-500).map(function (e) {
+      var o = { t: Number(e.t) || 0, type: e.type, n: int0(e.n, 50), before: { stamps: int0(e.before.stamps, 1e6), ready: int0(e.before.ready, 1e6), totalStamps: int0(e.before.totalStamps, 1e9), redeemed: int0(e.before.redeemed, 1e9) } };
+      if (e.type === 'stamp') { o.earned = int0(e.earned, 50); if (Number(e.amount) > 0) o.amount = Math.min(Number(e.amount), 1e9); }
+      return o;
+    });
+    return { id: id, code: code, name: str(c.name, 40, '').trim(), phone: normPhone(c.phone).slice(0, 15), stamps: int0(c.stamps, 1e6), ready: int0(c.ready, 1e6), totalStamps: int0(c.totalStamps, 1e9), redeemed: int0(c.redeemed, 1e9), createdAt: Number(c.createdAt) || 0, log: log };
+  }
+  function sanitizeCustomers(list) {
+    var seenId = {}, seenCode = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (c) { var x = sanitizeCustomer(c); if (!x || seenId[x.id] || seenCode[x.code]) return; seenId[x.id] = seenCode[x.code] = 1; out.push(x); });
+    return out;
+  }
   function newCustomer(name, phone, existingCodes, now, rnd) {
     return { id: 'c' + (now || Date.now()).toString(36) + Math.floor((rnd || Math.random)() * 1e4).toString(36),
       code: genCode(existingCodes, rnd), name: String(name || '').trim().slice(0, 40), phone: normPhone(phone).slice(0, 15),
@@ -66,7 +98,7 @@
     return e;
   }
   function stampsForAmount(amount, per) {
-    amount = Number(amount); per = Number(per);
+    amount = toNumber(amount); per = Number(per);
     if (!(per > 0) || !(amount > 0)) return 0;
     return Math.min(50, Math.floor(amount / per));
   }
@@ -127,6 +159,6 @@
     return subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); });
   }
   var api = { defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings, genCode: genCode, newCustomer: newCustomer, addStamps: addStamps, redeem: redeem, undo: undo,
-    stampsForAmount: stampsForAmount, find: find, stats: stats, toCSV: toCSV, code39: code39, cardSnapshot: cardSnapshot, parseSnapshot: parseSnapshot, normPhone: normPhone, enc: enc, dec: dec, sha256hex: sha256hex, dayKey: dayKey };
+    stampsForAmount: stampsForAmount, find: find, stats: stats, toCSV: toCSV, code39: code39, cardSnapshot: cardSnapshot, parseSnapshot: parseSnapshot, normPhone: normPhone, latin: latin, toNumber: toNumber, waNumber: waNumber, waLink: waLink, sanitizeCustomer: sanitizeCustomer, sanitizeCustomers: sanitizeCustomers, enc: enc, dec: dec, sha256hex: sha256hex, dayKey: dayKey };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Stampa = api;
 })(typeof self !== 'undefined' ? self : globalThis);
