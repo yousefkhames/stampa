@@ -1,3 +1,21 @@
+<div align="center">
+
+<img src="assets/yk-logo.svg" width="64" alt="YK">
+
+# stampa
+
+**stampa** · demo / portfolio project
+
+**كارت أختام رقمي** · مشروع تجريبي للعرض
+
+[Live demo](https://yousefkhames.github.io/stampa/) · By Yousef Khames · من تطوير يوسف خميس
+
+<img src="assets/og.png" width="640" alt="stampa preview">
+
+</div>
+
+---
+
 # stampa · ستامبا
 
 A white-label digital stamp card for cafes. The customer keeps a card in their phone browser; the cafe shows a QR code on its own phone or tablet, and scanning it adds a stamp. A full card unlocks a reward that the cafe confirms with a second code. Arabic RTL and English LTR. Static HTML, CSS and JavaScript; no build, account, API, server or payment processor.
