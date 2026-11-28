@@ -1,1 +1,13 @@
-{"name":"stampa","version":"1.0.0","description":"White-label digital loyalty stamp card for cafes and juice shops","license":"MIT","private":true,"scripts":{"test":"node --test tests/logic.test.js","e2e":"node tests/e2e.mjs http://127.0.0.1:8741/","serve":"python3 -m http.server 8741"}}
+{
+  "name": "stampa",
+  "version": "1.0.0",
+  "description": "White-label digital stamp card for cafes. Static, client-side, Arabic and English.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/core.test.js tests/review.test.js && node tests/e2e.test.js",
+    "test:unit": "node --test tests/core.test.js tests/review.test.js",
+    "test:e2e": "node tests/e2e.test.js",
+    "serve": "node -e \"require('./tests/cdp.js').serve(8080).then(()=>console.log('http://localhost:8080'))\""
+  }
+}

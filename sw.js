@@ -1,4 +1,17 @@
-const V='stampa-v2',F=['fonts/fonts.css','fonts/Cairo-arabic.woff2','fonts/Cairo-latin.woff2','./','index.html','css/style.css','js/logic.js','js/i18n.js','js/app.js','logo.svg','manifest.webmanifest'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
+const CACHE = 'stampa-v1';
+const FILES = ['./','index.html','manifest.webmanifest','base.css','kit-base.js','fonts/fonts.css','fonts/Cairo-arabic.woff2','fonts/Cairo-latin.woff2','assets/kit-theme.js','assets/qrcode.js','assets/yk-logo.svg','assets/favicon.svg','config.js','core.js','i18n.js','app.js','styles.css'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^stampa-v\d+$/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (!FILES.some((file) => new URL(file, self.registration.scope).pathname === url.pathname)) return;
+  const request = new Request(url.origin + url.pathname);
+  e.respondWith((async () => {
+    try {
+      const response = await fetch(e.request);
+      if (response.ok) { try { await (await caches.open(CACHE)).put(request, response.clone()); } catch { /* cache unavailable */ } return response; }
+      return response.status >= 500 ? (await (await caches.open(CACHE)).match(request)) || response : response;
+    } catch { return (await (await caches.open(CACHE)).match(request)) || new Response('Offline', { status: 503 }); }
+  })());
+});

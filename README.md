@@ -1,80 +1,58 @@
-<p align="center"><img src="docs/logo.svg" width="96" alt="Stampa logo"></p>
-<h1 align="center">Stampa</h1>
-<p align="center"><b>A white-label digital stamp card for cafes and juice shops.</b><br>Arabic and English, RTL, runs entirely in the browser.</p>
-<p align="center"><a href="https://yousefkhames.github.io/stampa/"><b>Open the live app</b></a></p>
+# stampa · ستامبا
 
-<p align="center">
-<img src="docs/2-card.png" width="23%" alt="Customer stamp card">
-<img src="docs/4-branding.png" width="23%" alt="Branding settings with live preview">
-<img src="docs/5-arabic-rtl.png" width="23%" alt="Arabic right-to-left card">
-<img src="docs/3-insights.png" width="23%" alt="Insights">
-</p>
+A white-label digital stamp card for cafes. The customer keeps a card in their phone browser; the cafe shows a QR code on its own phone or tablet, and scanning it adds a stamp. A full card unlocks a reward that the cafe confirms with a second code. Arabic RTL and English LTR. Static HTML, CSS and JavaScript; no build, account, API, server or payment processor.
 
-## Screenshots
+<div lang="ar" dir="rtl">بطاقة أختام رقمية للمقاهي. العميل يمسح كود QR من المحل فيُضاف ختم على بطاقته. البطاقة محفوظة في متصفح العميل فقط.</div>
 
-Captured from the live site (https://yousefkhames.github.io/stampa/).
+<img src="assets/yk-logo.svg" width="24" height="24" alt=""> **By Yousef Khames · من تطوير يوسف خميس**
 
-<p>
-  <img src="docs/screenshots/live-desktop.png" alt="stampa desktop view" width="640">
-  <img src="docs/screenshots/live-mobile.png" alt="stampa mobile view" width="200">
-</p>
+## How it works
 
-## The pitch
+- **Owner screen** (`#/owner`) issues short-lived codes as QR links. Each code is signed with an ECDSA P-256 private key kept in the owner's browser. The published page only holds the matching public key (in `config.js`), so customers' phones can check a code without any server and nobody can forge one without the private key.
+- Each code is valid for 10 minutes and can be used **once per card**. A stamp code adds one stamp. A reward code works only on a full card and takes the stamps back to zero.
+- The customer card (`#/`) shows the stamps, history on this device, and card backup and restore.
 
-Paper punch cards get lost. Stampa replaces them with a card the shop controls: the customer shows a short code (with a Code 39 barcode), the cashier finds them, taps **Stamp**, and when the card is full a reward is waiting. The shop sets its own name, logo, colors, currency, language, stamp count and reward in a settings screen, then exports that branding as a file, so one codebase can be set up for many shops.
+## Preview locally
 
-## Features
-
-- **Customer cards** with a stamp grid, a unique 6-character code (no look-alike letters) and a printable layout.
-- **Fast counter**: search by code, phone or name; one-tap `+1` from results; Enter opens a single match.
-- **Stamping**: +1, +2, +3, any number up to 50, or **by amount spent** (e.g. 1 stamp per 25 EGP). Extra stamps roll into the next card.
-- **Rewards**: a full card creates a ready reward; redeem it with one tap. **Undo** reverses the last stamp or redemption.
-- **Show code** screen with big code and Code 39 barcode for the customer's phone.
-- **Card link**: copy a link that opens a read-only snapshot of the card on the customer's own phone.
-- **Branding settings** with live preview: shop name, tagline, logo upload, stamp icon (or any emoji/text), color palettes or custom colors, stamps per reward, reward text, currency, terms.
-- **Export and import** branding (JSON), full backup and restore (JSON), customers (CSV).
-- **Insights**: customers, stamps, stamps today, redemptions, sales logged, 14-day chart, top customers.
-- **Arabic and English**, full RTL layout, switchable at any time.
-- Optional **staff PIN** lock, installable PWA with offline cache, demo data loader.
-
-## Tech
-
-Plain HTML, CSS and JavaScript. No framework, no build step, no dependencies, no server. State lives in `localStorage`. Core rules (stamps, rewards, undo, search, CSV, Code 39, settings validation) are in `js/logic.js` as pure functions and are unit tested.
-
-```
-index.html  css/style.css  js/logic.js  js/i18n.js  js/app.js  sw.js
-tests/logic.test.js   unit tests (node --test)
-tests/e2e.mjs         real Chrome click-through over the DevTools protocol
-tests/shots.mjs       generates the screenshots in docs/
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-## Run and test
+Open `http://localhost:8080/` (card) and `#/owner`. In the shipped **demo mode** (`demo: true`, no public key) codes are unsigned, the page says so, and history entries are tagged Demo. Screenshots in `docs/` use demo data only.
 
+## Set up a cafe
+
+1. Publish the repo first so you know the page address (below).
+2. Open the **published** owner page on the cafe device. In **Setup**, press **Generate keys**. Copy the public key JSON into `publicKey` in `config.js`. Back up the private key file and keep it private.
+3. In `config.js` set `shopId` (short, any text), `stamps` (2 to 20), the reward text, `demo: false`, then commit and publish. For a dry run before publishing, press **Use it for testing on this device** on the owner device.
+4. At the counter: press **New stamp code** and show the QR. The customer scans it with their phone camera, which opens the card page and adds the stamp. If scanning is not possible they can paste the link into the card page.
+5. Theme: `assets/kit-theme.js`. Keep `assets/yk-logo.svg` and `assets/favicon.svg`.
+
+## Deploy (GitHub Pages)
+
+Create `yousefkhames/stampa`, commit these files to `main`, Settings → Pages → Deploy from a branch → `main` / root. Live at `https://yousefkhames.github.io/stampa/`. QR codes must be issued from the published (https) page, not from localhost.
+
+## Tests
+
+```sh
+npm run test:unit  # Node 22+ (uses built-in WebCrypto)
+npm run test:e2e   # headless Chrome as google-chrome
+npm test
 ```
-python3 -m http.server 8741     # any static server works
-npm test                        # 11 unit tests, Node 20+
-node tests/e2e.mjs http://127.0.0.1:8741/   # 23-step browser run, needs google-chrome
-```
 
-The e2e script also ran against the live GitHub Pages URL before release.
+## Honest limits and privacy
 
-## Honest limits
-
-- **No server, no sync.** Data exists only in the browser on the device the shop uses. Clearing site data erases it. Use *Backup all data* regularly. Two devices do not share customers.
-- The **card link is a snapshot**, not a live card. It carries the count at the time it was copied and can be edited by anyone who has it, so it proves nothing. The shop's device is the only source of truth.
-- The **staff PIN** is a convenience lock in the browser. It is not strong security: anyone with access to the browser's storage can bypass it.
-- The barcode is shown for scanners and for reading by eye. The app has **no camera scanning**; the cashier types or scans the code into the search box (a USB or Bluetooth barcode scanner that types Code 39 works as a keyboard).
-- No customer accounts, no SMS or WhatsApp sending, no online payments.
-- Tested in Chrome (mobile viewport). Other browsers are expected to work but were not tested.
+- **This deters casual cheating only.** A photo of a code can be shared with friends for 10 minutes, and each friend's card accepts it once. A customer can clear or copy their own browser data. The cafe cannot see customers' cards.
+- Validity uses the device clock; a wrong clock on the cafe or customer phone makes codes look expired.
+- Losing the private key means generating a new one and publishing a new public key; old cards keep their stamps but old unused codes stop working.
+- The private key lives in the owner browser's local storage. Anyone with that browser can issue codes. Use a dedicated cafe device.
+- The "issued codes" counter on the owner screen counts codes shown, not scans or customers.
+- No customer name, phone or account is collected. The card has a random id that never leaves the device.
+- No payment, discount or points value is calculated; the reward is just text the cafe honours.
+- Contrast of the default theme is checked; no blanket WCAG claim.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, copyright Yousef Khames. See `LICENSE`. Cairo font: SIL OFL. `assets/qrcode.js`: qrcode-generator by Kazuhiko Arase (MIT, `assets/qrcode.LICENSE.txt`).
 
-## Fonts, WhatsApp and limits (round 2)
-
-- Cairo (SIL OFL) is bundled in `fonts/` (woff2) and precached by the service worker; no Google Fonts request.
-- **Send on WhatsApp** on a customer with a phone number opens a WhatsApp message with their stamp count and card link. Local numbers starting with 0 get the country code from Settings (default 20, Egypt). Numbers typed with Arabic digits work. Not tested against a real WhatsApp account: the test checks the generated wa.me link.
-- Imported backups are cleaned customer by customer (bad rows dropped, counts clamped, duplicate codes removed) and ask before replacing data. Amount, custom stamp count and PIN fields accept Arabic digits.
-- No camera scanning. A handheld or Bluetooth scanner reading the Code 39 on the card types into the search box. Browser camera scanning is not reliable across devices, so it is not included.
-- The staff PIN is a convenience lock in the browser, not security: anyone with devtools can read localStorage.
+> Demo / portfolio project. Static GitHub Pages site with fictional sample data, not a certified loyalty or payment system.
